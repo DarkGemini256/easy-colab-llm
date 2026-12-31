@@ -2,8 +2,11 @@
 
 Run large open-source Hugging Face GGUF models on Google Colab in one click—no coding or paid backend required. You get a private, password-protected OpenAI-compatible API endpoint (`Base URL`, `API Key`, and `Model Name`) ready for **Cursor, Cline, Continue, VS Code, or Python**.
 
+[![Try It Live](https://img.shields.io/badge/Try%20It%20Live-easy--colab--llm.vercel.app-f59e0b?style=flat&logo=vercel&logoColor=white)](https://easy-colab-llm.vercel.app/)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DarkGemini256/easy-colab-llm/blob/main/launcher.ipynb)
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FDarkGemini256%2Feasy-colab-llm&root-directory=web&env=NEXT_PUBLIC_COLAB_URL)
+
+**Live Web Wizard:** [easy-colab-llm.vercel.app](https://easy-colab-llm.vercel.app/)
 
 ---
 
