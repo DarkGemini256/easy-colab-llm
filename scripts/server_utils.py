@@ -229,6 +229,17 @@ def find_llama_server_binary() -> str | None:
     return None
 
 
+def build_server_base_cmd(llama_bin: str) -> list[str]:
+    """Return the base command for launching the OpenAI-compatible server.
+
+    The unified llama.app binary (`llama`) requires the `serve` subcommand,
+    while standalone `llama-server` accepts server flags directly.
+    """
+    if os.path.basename(llama_bin) == "llama":
+        return [llama_bin, "serve"]
+    return [llama_bin]
+
+
 def poll_models_endpoint(
     base_url: str,
     api_key: str,
