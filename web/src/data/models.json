@@ -1,0 +1,74 @@
+[
+  {
+    "id": "cascade-3-30b-a3b",
+    "name": "Nemotron Labs Cascade 3 30B-A3B",
+    "tagline": "Fast MoE coding & reasoning model built for agentic workflows",
+    "repo": "netprojects/Nemotron-Labs-Cascade-3-30B-A3B-GGUF",
+    "alias": "cascade-3",
+    "category": "Coding",
+    "recommended_gpu": "L4",
+    "ctx": 8192,
+    "temp": 1.0,
+    "top_p": 0.95
+  },
+  {
+    "id": "qwen2.5-coder-14b",
+    "name": "Qwen 2.5 Coder 14B Instruct",
+    "tagline": "Reliable daily-driver coding assistant that shines on T4 and L4 GPUs",
+    "repo": "bartowski/Qwen2.5-Coder-14B-Instruct-GGUF",
+    "alias": "qwen2.5-coder-14b",
+    "category": "Coding",
+    "recommended_gpu": "T4",
+    "ctx": 8192,
+    "temp": 0.7,
+    "top_p": 0.8
+  },
+  {
+    "id": "qwen2.5-coder-32b",
+    "name": "Qwen 2.5 Coder 32B Instruct",
+    "tagline": "Flagship open-source coding powerhouse for Cursor, Cline, and Continue",
+    "repo": "bartowski/Qwen2.5-Coder-32B-Instruct-GGUF",
+    "alias": "qwen2.5-coder-32b",
+    "category": "Coding",
+    "recommended_gpu": "L4",
+    "ctx": 8192,
+    "temp": 0.7,
+    "top_p": 0.8
+  },
+  {
+    "id": "deepseek-r1-distill-qwen-14b",
+    "name": "DeepSeek R1 Distill Qwen 14B",
+    "tagline": "Strong step-by-step math and logic reasoning in a compact footprint",
+    "repo": "bartowski/DeepSeek-R1-Distill-Qwen-14B-GGUF",
+    "alias": "deepseek-r1-14b",
+    "category": "Reasoning",
+    "recommended_gpu": "T4",
+    "ctx": 8192,
+    "temp": 0.6,
+    "top_p": 0.95
+  },
+  {
+    "id": "llama-3.3-70b-instruct",
+    "name": "Llama 3.3 70B Instruct",
+    "tagline": "General-purpose heavyweight ideal for writing, analysis, and chat",
+    "repo": "bartowski/Llama-3.3-70B-Instruct-GGUF",
+    "alias": "llama-3.3-70b",
+    "category": "General",
+    "recommended_gpu": "A100-40",
+    "ctx": 8192,
+    "temp": 0.6,
+    "top_p": 0.9
+  },
+  {
+    "id": "gemma-3-12b-it",
+    "name": "Gemma 3 12B Instruct",
+    "tagline": "Balanced, crisp general assistant with fast token speeds on Colab T4",
+    "repo": "bartowski/google_gemma-3-12b-it-GGUF",
+    "alias": "gemma-3-12b",
+    "category": "General",
+    "recommended_gpu": "T4",
+    "ctx": 8192,
+    "temp": 1.0,
+    "top_p": 0.95
+  }
+]

@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+web/node_modules/
+
+# Next.js build output
+.next/
+web/.next/
+out/
+web/out/
+
+# Local environment variables
+.env
+.env*.local
+web/.env
+web/.env*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+*.log
