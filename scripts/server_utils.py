@@ -120,7 +120,7 @@ def decode_launch_code(raw_code: str) -> LaunchConfig:
 
 
 def detect_gpu() -> dict[str, Any]:
-    """Return GPU name and VRAM (in GiB) using nvidia-smi."""
+    """Return GPU info using nvidia-smi, summing VRAM across ALL visible GPUs."""
     try:
         output = subprocess.check_output(
             [
@@ -149,12 +149,62 @@ def detect_gpu() -> dict[str, Any]:
             "In Colab, go to Runtime -> Change runtime type and select a GPU."
         )
 
-    first_line = output.splitlines()[0]
-    parts = [p.strip() for p in first_line.split(",")]
-    name = parts[0]
-    vram_mib = float(parts[1]) if len(parts) > 1 else 0.0
-    vram_gb = round(vram_mib / 1024.0, 2)
-    return {"name": name, "vram_mib": vram_mib, "vram_gb": vram_gb}
+    gpus: list[dict[str, Any]] = []
+    for line in output.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        parts = [p.strip() for p in line.split(",")]
+        if len(parts) < 2:
+            continue
+        vram_mib = float(parts[1])
+        gpus.append(
+            {
+                "name": parts[0],
+                "vram_mib": vram_mib,
+                "vram_gb": round(vram_mib / 1024.0, 2),
+            }
+        )
+
+    if not gpus:
+        raise RuntimeError(
+            "No GPU reported by nvidia-smi. "
+            "In Colab, go to Runtime -> Change runtime type and select a GPU."
+        )
+
+    total_mib = sum(g["vram_mib"] for g in gpus)
+    total_gb = round(sum(g["vram_gb"] for g in gpus), 2)
+    if len(gpus) == 1:
+        name = gpus[0]["name"]
+    else:
+        name = f"{len(gpus)} GPUs: " + " + ".join(
+            f"{g['name']} ({g['vram_gb']:.1f} GB)" for g in gpus
+        )
+    return {
+        "name": name,
+        "vram_mib": total_mib,
+        "vram_gb": total_gb,
+        "gpu_count": len(gpus),
+        "gpus": gpus,
+    }
+
+
+def build_gpu_split_args(gpu_count: int) -> list[str]:
+    """Return llama-server flags to layer-split across multiple GPUs.
+
+    Two identical cards (e.g. Kaggle T4 x2) get an equal tensor split so layers
+    are balanced instead of filling GPU 0 first.
+    """
+    if gpu_count <= 1:
+        return []
+    return [
+        "--split-mode",
+        "layer",
+        "--tensor-split",
+        ",".join(["1"] * gpu_count),
+        "--main-gpu",
+        "0",
+    ]
 
 
 def recommended_gpu_label(min_vram_gb: float, requested_gpu: str = "") -> str:
