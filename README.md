@@ -12,9 +12,9 @@ Run large open-source Hugging Face GGUF models on Google Colab in one click—no
 
 ## How It Works (3 Steps)
 
-1. **Pick a model & GPU in the web wizard:** Choose a curated starter model or paste any public Hugging Face GGUF repo URL, pick your Colab GPU (`T4`, `L4`, `A100 40 GB`, or `A100 80 GB`), and tap the best-fitting quant.
-2. **Copy your Launch Code & open Colab:** Tap **Copy Launch Code**, tap **Open in Colab**, switch the Colab runtime to the matching GPU (`Runtime → Change runtime type`), paste your `COLAB1:...` code, and tap **Play (▶)**.
-3. **Copy your API credentials & disconnect later:** When the green **DEPLOYED & RUNNING** card appears, paste your `Base URL`, `API Key`, and `Model Name` into Cursor, VS Code (Cline/Continue), or Python. **When you are finished, go to `Runtime → Disconnect and delete runtime` so your GPU stops billing.**
+1. **Pick a model & GPU in the web wizard:** Choose a curated starter model or paste any public Hugging Face GGUF repo URL, pick your GPU tier (`T4`, `L4`, `A100 40 GB`, or `A100 80 GB`), and tap the best-fitting quant.
+2. **Choose Google Colab or Kaggle & paste your Launch Code:** Tap **Copy Launch Code**, pick either **Google Colab** (`launcher.ipynb`) or **Kaggle** (`kaggle_launcher.ipynb`, 30 free GPU hrs/week), enable the GPU (plus **Internet → ON** on Kaggle), paste your `COLAB1:...` code, and click **Play / Run**.
+3. **Copy your API credentials & stop when done:** When the green **DEPLOYED & RUNNING** card appears, paste your `Base URL`, `API Key`, and `Model Name` into Cursor, VS Code (Cline/Continue), OpenCode (`opencode.json`), or Python. **When finished, disconnect/stop the runtime** to save GPU hours.
 
 ---
 
@@ -26,6 +26,7 @@ easy-colab-llm/
 ├── LICENSE                    # MIT License
 ├── models.json                # Curated starter models catalog
 ├── launcher.ipynb             # Single hidden-code Colab Form UI launcher
+├── kaggle_launcher.ipynb      # Kaggle GPU launcher (same COLAB1: Launch Code)
 ├── scripts/
 │   └── server_utils.py        # Modular Python helpers (COLAB1 decode, GPU check, health check)
 └── web/                       # Next.js (App Router) + TypeScript + Tailwind CSS frontend
