@@ -63,7 +63,12 @@ export function getGpuTier(id: string): GpuTier {
   return GPU_TIERS.find((t) => t.id === id) ?? GPU_TIERS[1];
 }
 
-export type FitStatus = "recommended" | "fits" | "tight" | "too-large";
+export type FitStatus =
+  | "recommended"
+  | "fits"
+  | "tight"
+  | "context-warning"
+  | "too-large";
 
 export interface QuantFitResult {
   status: FitStatus;
@@ -139,13 +144,39 @@ export function getQuantQualityScore(filename: string): number {
   return 40;
 }
 
+export function formatContextLabel(ctx: number): string {
+  if (ctx >= 1048576) {
+    return `${Math.round((ctx / 1048576) * 10) / 10}M`;
+  }
+  return `${Math.round(ctx / 1024)}K`;
+}
+
+/**
+ * Estimate KV-cache VRAM for a typical 7B–14B model with f16 KV cache.
+ * Roughly ~0.1 MB per token at 32K tokens ≈ 3.2 GB; larger models or f16
+ * cache on big MoE models can need much more, while small/hybrid-attention
+ * models can need far less. Used as a conservative planning estimate.
+ */
+export function estimateContextVramGb(ctx = 8192): number {
+  if (ctx <= 8192) {
+    return 1.5;
+  }
+  if (ctx <= 16384) {
+    return 2.1;
+  }
+  return Math.round((ctx / 32768) * 3.2 * 10) / 10;
+}
+
+/** Estimate VRAM for weights + runtime overhead, excluding KV cache. */
+export function estimateWeightsVramGb(fileSizeGb: number): number {
+  return Math.max(4, Math.ceil((fileSizeGb + 1.2) * 2) / 2);
+}
+
 /**
  * Estimate minimum VRAM required (weights + KV cache / runtime overhead).
  */
 export function estimateMinVramGb(fileSizeGb: number, ctx = 8192): number {
-  // Base runtime overhead (~1.2 GB) + context KV cache scaling
-  const ctxOverhead = ctx >= 32768 ? 3.2 : ctx >= 16384 ? 2.1 : 1.5;
-  const overhead = 1.2 + ctxOverhead;
+  const overhead = 1.2 + estimateContextVramGb(ctx);
   return Math.max(4, Math.ceil((fileSizeGb + overhead) * 2) / 2);
 }
 
@@ -156,14 +187,15 @@ export function evaluateQuantFit<T extends { path: string; size: number }>(
 ): (T & { fit: QuantFitResult })[] {
   const evaluated: (T & { fit: QuantFitResult })[] = files.map((file) => {
     const sizeGb = bytesToGb(file.size);
+    const ctxVramGb = estimateContextVramGb(ctx);
+    const weightsVramGb = estimateWeightsVramGb(sizeGb);
     const minVramGb = estimateMinVramGb(sizeGb, ctx);
     const qualityScore = getQuantQualityScore(file.path);
     const quantLabel = extractQuantLabel(file.path);
-    const ctxHeadroom = Math.max(0.8, tier.totalVramGb - tier.safeLimitGb - 1.0);
-    const estimatedTotalGb = sizeGb + ctxHeadroom;
+    const estimatedTotalGb = minVramGb;
     const utilizationPct = Math.min(
       140,
-      Math.round((sizeGb / tier.totalVramGb) * 100)
+      Math.round((minVramGb / tier.totalVramGb) * 100)
     );
 
     let status: FitStatus;
@@ -171,15 +203,7 @@ export function evaluateQuantFit<T extends { path: string; size: number }>(
     let note: string;
     let disabled = false;
 
-    if (sizeGb <= tier.safeLimitGb) {
-      status = "fits";
-      badgeLabel = "Fits";
-      note = `Comfortable fit on ${tier.label} with room for ${ctx.toLocaleString()} context.`;
-    } else if (sizeGb <= tier.tightLimitGb) {
-      status = "tight";
-      badgeLabel = "Tight Fit";
-      note = "Close to VRAM limit. Works best at 4K–8K context; reduce context if it OOMs.";
-    } else {
+    if (sizeGb > tier.tightLimitGb) {
       status = "too-large";
       badgeLabel = "Too Large";
       note =
@@ -187,6 +211,20 @@ export function evaluateQuantFit<T extends { path: string; size: number }>(
           ? "Exceeds T4 VRAM. Pick a smaller quant, switch to L4/A100, or enable CPU offload in Colab."
           : `Likely to run out of memory on ${tier.label}. Choose a smaller quant or a bigger GPU.`;
       disabled = true;
+    } else if (minVramGb > tier.tightLimitGb) {
+      // Weights alone fit, but the requested context pushes estimated usage over VRAM.
+      // Keep the quant selectable so users with compact-KV models or CPU offload can proceed.
+      status = "context-warning";
+      badgeLabel = "Context Risk";
+      note = `Weights fit, but ${ctx.toLocaleString()} context adds ~${ctxVramGb.toFixed(1)} GB of KV cache (~${minVramGb.toFixed(1)} GB total est.). Likely OOM on ${tier.label} unless the model has a compact KV cache or CPU offload is enabled.`;
+    } else if (weightsVramGb > tier.safeLimitGb || minVramGb > tier.safeLimitGb) {
+      status = "tight";
+      badgeLabel = "Tight Fit";
+      note = `Close to VRAM limit with ${ctx.toLocaleString()} context (~${minVramGb.toFixed(1)} GB est.). Works best at smaller context; reduce context if it OOMs.`;
+    } else {
+      status = "fits";
+      badgeLabel = "Fits";
+      note = `Comfortable fit on ${tier.label} with room for ${ctx.toLocaleString()} context (~${minVramGb.toFixed(1)} GB est.).`;
     }
 
     return {
@@ -235,12 +273,14 @@ export function evaluateQuantFit<T extends { path: string; size: number }>(
     }
   }
 
-  // Sort: Recommended first, then Fits (best quality first), then Tight, then Too Large
+  // Sort: Recommended first, then Fits (best quality first), then Tight,
+  // then Context Risk, then Too Large
   const rank: Record<FitStatus, number> = {
     recommended: 0,
     fits: 1,
     tight: 2,
-    "too-large": 3,
+    "context-warning": 3,
+    "too-large": 4,
   };
 
   return evaluated.sort((a, b) => {

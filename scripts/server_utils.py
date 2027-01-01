@@ -189,6 +189,15 @@ def detect_gpu() -> dict[str, Any]:
     }
 
 
+def estimate_context_vram_gb(ctx: int) -> float:
+    """Rough KV-cache VRAM estimate (GB) for a typical 7B-14B model with f16 cache."""
+    if ctx <= 8192:
+        return 1.5
+    if ctx <= 16384:
+        return 2.1
+    return round((ctx / 32768.0) * 3.2, 1)
+
+
 def build_gpu_split_args(gpu_count: int) -> list[str]:
     """Return llama-server flags to layer-split across multiple GPUs.
 

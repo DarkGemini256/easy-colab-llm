@@ -10,7 +10,11 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { LaunchConfig } from "@/lib/launchCode";
-import { GpuTier } from "@/lib/vram";
+import {
+  estimateContextVramGb,
+  formatContextLabel,
+  GpuTier,
+} from "@/lib/vram";
 
 export const DEFAULT_COLAB_URL =
   "https://colab.research.google.com/github/DarkGemini256/easy-colab-llm/blob/main/launcher.ipynb";
@@ -162,10 +166,29 @@ export function LaunchCard({
             Context
           </div>
           <div className="mt-0.5 font-mono text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            {config.ctx.toLocaleString()}
+            {formatContextLabel(config.ctx)}
+            <span className="ml-1 text-[10px] font-normal text-zinc-500 dark:text-zinc-400">
+              ({config.ctx.toLocaleString()})
+            </span>
           </div>
         </div>
       </div>
+
+      {config.ctx > 32768 && (
+        <p className="flex items-start gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+          <span>
+            <strong className="font-semibold">
+              High context selected ({formatContextLabel(config.ctx)} tokens, ~
+              {estimateContextVramGb(config.ctx).toFixed(1)} GB estimated KV cache):
+            </strong>{" "}
+            the model must support this context length, and it may need more VRAM than{" "}
+            {gpuTier.label} has. If the server fails to start or runs out of memory, choose a
+            smaller context window, a smaller quant, a bigger GPU, or enable{" "}
+            <code className="font-mono">ENABLE_CPU_OFFLOAD</code> in the notebook.
+          </span>
+        </p>
+      )}
 
       {/* Single Launch Code Box */}
       <div className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/70">

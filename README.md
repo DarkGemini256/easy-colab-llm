@@ -12,7 +12,7 @@ Run large open-source Hugging Face GGUF models on Google Colab in one click—no
 
 ## How It Works (3 Steps)
 
-1. **Pick a model & GPU in the web wizard:** Choose a curated starter model or paste any public Hugging Face GGUF repo URL, pick your GPU tier (`T4`, `L4`, `A100 40 GB`, or `A100 80 GB`), and tap the best-fitting quant.
+1. **Pick a model, GPU & context window in the web wizard:** Choose a curated starter model or paste any public Hugging Face GGUF repo URL, pick your GPU tier (`T4`, `L4`, `A100 40 GB`, or `A100 80 GB`), choose a context window from **4K up to 1M tokens** (256K and 1M included for long-context coding models — watch the KV-cache VRAM warning), and tap the best-fitting quant.
 2. **Choose Google Colab or Kaggle & paste your Launch Code:** Tap **Copy Launch Code**, pick either **Google Colab** (`launcher.ipynb`) or **Kaggle** (`kaggle_launcher.ipynb`, 30 free GPU hrs/week), enable the GPU (plus **Internet → ON** on Kaggle), paste your `COLAB1:...` code, and click **Play / Run**.
 3. **Copy your API credentials & stop when done:** When the green **DEPLOYED & RUNNING** card appears, paste your `Base URL`, `API Key`, and `Model Name` into Cursor, VS Code (Cline/Continue), OpenCode (`opencode.json`), or Python. **When finished, disconnect/stop the runtime** to save GPU hours.
 

@@ -102,7 +102,7 @@ export function GpuSelector({
 
               <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3 font-mono text-xs dark:border-zinc-800/80">
                 <span className="text-zinc-500 dark:text-zinc-400">
-                  Safe weight limit
+                  Safe VRAM budget
                 </span>
                 <span className="font-semibold text-zinc-800 dark:text-zinc-200">
                   ~{tier.safeLimitGb.toFixed(1)} GB

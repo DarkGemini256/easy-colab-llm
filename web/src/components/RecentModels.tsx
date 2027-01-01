@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Check, Clock, Copy, Trash2 } from "lucide-react";
 import { LaunchConfig } from "@/lib/launchCode";
+import { formatContextLabel } from "@/lib/vram";
 
 export interface RecentLaunchItem {
   id: string;
@@ -80,7 +81,7 @@ export function RecentModels({
                     {item.config.gpu}
                   </span>
                   <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
-                    {item.config.ctx / 1024}K ctx
+                    {formatContextLabel(item.config.ctx)} ctx
                   </span>
                 </div>
                 <div className="mt-0.5 truncate font-mono text-xs text-zinc-500 dark:text-zinc-400">

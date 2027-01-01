@@ -4,8 +4,10 @@ import React from "react";
 import { ArrowLeft, Check, AlertTriangle, Ban, Sparkles } from "lucide-react";
 import { HfGgufFile } from "@/lib/huggingface";
 import {
+  estimateContextVramGb,
   evaluateQuantFit,
   formatBytes,
+  formatContextLabel,
   GpuTier,
   FitStatus,
 } from "@/lib/vram";
@@ -20,7 +22,18 @@ interface QuantListProps {
   onBack: () => void;
 }
 
-const CTX_OPTIONS = [4096, 8192, 16384, 32768];
+// Context presets from 4K up to 1M tokens. Very large contexts require a model
+// that was trained/supports them and substantially more VRAM for the KV cache.
+const CTX_OPTIONS = [
+  4096,
+  8192,
+  16384,
+  32768,
+  65536,
+  131072,
+  262144,
+  1048576,
+];
 
 function statusStyles(status: FitStatus): {
   badge: string;
@@ -49,6 +62,13 @@ function statusStyles(status: FitStatus): {
         bar: "bg-amber-500",
         icon: <AlertTriangle className="h-3 w-3" />,
       };
+    case "context-warning":
+      return {
+        badge:
+          "bg-orange-100 text-orange-800 border-orange-300 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800",
+        bar: "bg-orange-500",
+        icon: <AlertTriangle className="h-3 w-3" />,
+      };
     case "too-large":
       return {
         badge:
@@ -70,6 +90,11 @@ export function QuantList({
 }: QuantListProps) {
   const evaluated = evaluateQuantFit(files, gpuTier, ctx);
   const fittingCount = evaluated.filter((f) => !f.fit.disabled).length;
+  const ctxVramGb = estimateContextVramGb(ctx);
+  const isHighContext = ctx > 32768;
+  const hasContextRisk = evaluated.some(
+    (f) => f.fit.status === "context-warning"
+  );
 
   return (
     <section className="animate-fade-in space-y-5" aria-labelledby="step-quant-heading">
@@ -83,9 +108,9 @@ export function QuantList({
           </h2>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             Showing <span className="font-medium text-zinc-900 dark:text-zinc-100">{fittingCount}</span> of{" "}
-            {evaluated.length} files that fit on{" "}
+            {evaluated.length} selectable files for{" "}
             <span className="font-medium text-zinc-900 dark:text-zinc-100">{gpuTier.label}</span>{" "}
-            (safe limit ~{gpuTier.safeLimitGb.toFixed(1)} GB).
+            (safe VRAM budget ~{gpuTier.safeLimitGb.toFixed(1)} GB, including context cache).
           </p>
         </div>
         <button
@@ -99,31 +124,51 @@ export function QuantList({
       </div>
 
       {/* Context Length Selector */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900/60">
-        <div>
-          <div className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
-            Context Window
+      <div className="space-y-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900/60">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+              Context Window
+            </div>
+            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              Larger context uses more VRAM for the KV cache. Pick what your model and GPU can handle.
+            </div>
           </div>
-          <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
-            Larger context uses more VRAM for conversation memory.
+          <div className="flex flex-wrap gap-1.5">
+            {CTX_OPTIONS.map((opt) => (
+              <button
+                key={opt}
+                type="button"
+                onClick={() => onCtxChange(opt)}
+                title={`${opt.toLocaleString()} tokens`}
+                className={`rounded-lg px-2.5 py-1.5 font-mono text-xs font-medium transition ${
+                  ctx === opt
+                    ? "bg-amber-500 text-zinc-950"
+                    : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                }`}
+              >
+                {formatContextLabel(opt)}
+              </button>
+            ))}
           </div>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {CTX_OPTIONS.map((opt) => (
-            <button
-              key={opt}
-              type="button"
-              onClick={() => onCtxChange(opt)}
-              className={`rounded-lg px-2.5 py-1.5 font-mono text-xs font-medium transition ${
-                ctx === opt
-                  ? "bg-amber-500 text-zinc-950"
-                  : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
-              }`}
-            >
-              {opt / 1024}K
-            </button>
-          ))}
-        </div>
+
+        {isHighContext && (
+          <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+            <span>
+              <strong className="font-semibold">
+                {formatContextLabel(ctx)} context (~{ctxVramGb.toFixed(1)} GB estimated KV cache
+                for a typical model):
+              </strong>{" "}
+              make sure the model card supports {formatContextLabel(ctx)} tokens. 256K and 1M contexts
+              need a model built for them and can exceed a single GPU&apos;s VRAM — 1M may only fit
+              small or efficient-attention models, or run with CPU offload.
+              {hasContextRisk &&
+                " Quants marked “Context Risk” may OOM at this context on the selected GPU."}
+            </span>
+          </p>
+        )}
       </div>
 
       {/* File List */}
